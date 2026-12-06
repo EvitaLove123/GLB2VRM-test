@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f4f6ff">
-<title>Aster VRM Workshop v8.7 — GLB/FBX to VRM 0.x</title>
+<title>Aster VRM Workshop v9 — GLB/FBX to VRM 0.x</title>
 <style>
 :root{--ink:#172554;--muted:#64748b;--line:#dbe4ff;--blue:#3978f6;--violet:#8058f6;--bg:#f5f7ff;--card:#fff;--good:#0f9f83;--warn:#a16207}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(140deg,#f6f7ff,#eef8ff);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink)}
@@ -79,9 +79,9 @@ footer{max-width:1200px;margin:auto;padding:0 16px 28px;color:var(--muted);font-
     <button id="wire" class="secondary" disabled>Wireframe</button>
     <button id="downloadReport" class="secondary" disabled>Download Mapping Report (JSON)</button>
     <button id="exportVrm" disabled>Download VRM 0.x</button>
-    <button id="autoTPose" class="secondary" disabled>Auto T-Pose (A-Pose → T-Pose)</button>
+    <button id="autoTPose" class="secondary" disabled>Blend Pose (A-Pose → T-Pose)</button>
     
-    <button id="resetPose" class="secondary" disabled>Restore Original Pose</button>
+    <button id="resetPose" class="secondary" disabled>Reset Pose</button>
   </div>
   <h3>Model Rotation</h3>
   <div class="row">
@@ -95,6 +95,9 @@ footer{max-width:1200px;margin:auto;padding:0 16px 28px;color:var(--muted);font-
   <h3>Model Scale</h3>
   <div class="row"><label class="small">Uniform Scale <input id="modelScale" type="number" min="0.01" max="100" step="0.01" value="1" style="width:90px;padding:7px;border:1px solid var(--line);border-radius:8px"></label><button id="resetScale" class="secondary" disabled>Reset Scale</button></div>
   <p class="small">Scale is applied to the model root and included in the exported VRM. Use uniform scaling to avoid distorting the character’s proportions.</p>
+  <h3>Skeleton / Model Size Matching</h3>
+  <div class="row"><select id="fitMode" style="flex:1;min-width:180px;padding:8px;border:1px solid var(--line);border-radius:8px"><option value="mesh">B — Scale Model to Skeleton</option><option value="skeleton">A — Scale Skeleton to Model</option></select><button id="fitSize" class="secondary" disabled>Analyze &amp; Fit</button></div>
+  <p class="small">Compares mesh and mapped-bone height. The selected side is scaled uniformly around the model origin / hips. Review the preview before exporting.</p>
   <h3>Remove Meshes</h3><div class="row"><select id="meshDeleteTarget" style="flex:1;min-width:180px;padding:9px;border:1px solid var(--line);border-radius:8px"><option value="">Import a model trước</option></select><button id="deleteMesh" class="danger" disabled>Delete Selected Mesh</button></div>
   <p class="small">Deleting a mesh removes it from both the preview and the exported file. This cannot be undone; re-import the original model to restore it.</p>
   <div class="notice">Auto T-Pose is intended only for models in an A-pose. If the model uses another custom pose, adjust it manually or restore the original pose. This is not a general-purpose pose converter.</div>
@@ -111,18 +114,7 @@ footer{max-width:1200px;margin:auto;padding:0 16px 28px;color:var(--muted);font-
   <h3>Quick Checks</h3>
   <div id="checks" class="small">No results yet.</div>
 </section>
-<section class="card" id="secondaryPanel">
-  <h2>5. Secondary Bone Groups & Collider Groups</h2>
-  <p class="small">Configure VRM 0.x SpringBones. Select a root bone; its descendant bones will be added to the group. Colliders are attached to the selected node.</p>
-  <h3>Add Secondary Bone Group</h3>
-  <label class="small">SpringBone Root</label><select id="springRoot" style="width:100%;padding:10px;margin:5px 0"></select>
-  <div class="row"><label class="small">Stiffness <input id="springStiff" type="number" value="1" min="0" step="0.1" style="width:75px"></label><label class="small">Drag <input id="springDrag" type="number" value="0.4" min="0" max="1" step="0.05" style="width:75px"></label><label class="small">Hit Radius <input id="springRadius" type="number" value="0.02" min="0" step="0.005" style="width:75px"></label></div>
-  <button id="addSpring" type="button" class="secondary">+ Add Secondary Bone Group</button><div id="springList" class="small">No groups added.</div>
-  <h3>Add Collider Group</h3>
-  <label class="small">Collider Node</label><select id="colliderNode" style="width:100%;padding:10px;margin:5px 0"></select>
-  <div class="row"><label class="small">Offset X <input id="colX" type="number" value="0" step="0.01" style="width:65px"></label><label class="small">Y <input id="colY" type="number" value="0" step="0.01" style="width:65px"></label><label class="small">Z <input id="colZ" type="number" value="0" step="0.01" style="width:65px"></label><label class="small">Radius <input id="colR" type="number" value="0.08" min="0.001" step="0.01" style="width:70px"></label></div>
-  <button id="addCollider" type="button" class="secondary">+ Add Collider Group</button><div id="colliderList" class="small">No colliders added.</div>
-</section>
+
 <section class="card" id="validatorPanel"><h2>6. VRM Structure Validator</h2><button id="runValidator" class="secondary" type="button" disabled>Validate VRM Structure Before Download</button><div id="validatorResult" class="small">Not yet chạy kiểm tra.</div></section>
 
 </main>
@@ -137,10 +129,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 const $ = id => document.getElementById(id);
 const viewport = $('viewport');
 let scene, camera, renderer, controls, currentRoot=null, currentFile=null, bones=[], morphs=[], wire=false, mapping={}, chosenFiles=[], poseSnapshot=null;
-let configuredSpringGroups=[], configuredColliderGroups=[], thumbnailDataUrl=null, thumbnailMime=null;
-function populatePhysicsNodeSelects(){const nodes=bones||[];for(const id of ['springRoot','colliderNode']){const el=$(id);if(!el)return;el.innerHTML='';nodes.forEach((b,i)=>el.add(new Option((b.name||'Bone_'+i)+' ['+i+']',b.uuid)));}}
-function descendantsBoneNames(root){const names=[];root.traverse(o=>{if(o.isBone)names.push(o.name)});return names;}
-function renderPhysicsLists(){const a=$('springList'),b=$('colliderList');if(a)a.textContent=configuredSpringGroups.length?configuredSpringGroups.map((g,i)=>`${i+1}. ${g.label} — ${g.boneNames.length} bones`).join('\n'):'No groups added.';if(b)b.textContent=configuredColliderGroups.length?configuredColliderGroups.map((g,i)=>`${i+1}. ${g.label} — radius ${g.radius}`).join('\n'):'No colliders added.';}
+let thumbnailDataUrl=null, thumbnailMime=null;
 
 const humanoid = [
 ['hips',['hips','pelvis','root','hip','center','センター']],['spine',['spine','spine1','spine_01']],['chest',['chest','spine2','spine_02']],
@@ -238,6 +227,16 @@ function init3d(){
 init3d();
 function log(s){const el=$('log');if(!el)return;const stamp=new Date().toLocaleTimeString();el.textContent=(el.textContent==='Ready. Import a model to begin.'?'':el.textContent+'\n')+'['+stamp+'] '+String(s);el.scrollTop=el.scrollHeight;}
 function disposeRoot(){if(window.__asterVrmObjectUrl){URL.revokeObjectURL(window.__asterVrmObjectUrl);window.__asterVrmObjectUrl=null}if($('downloadReady'))$('downloadReady').style.display='none';if(!currentRoot)return;scene.remove(currentRoot);currentRoot.traverse(o=>{if(o.geometry)o.geometry.dispose(); if(o.material){for(const m of (Array.isArray(o.material)?o.material:[o.material]))m.dispose()}});currentRoot=null}
+function autoCorrectUpright(root){
+ root.updateMatrixWorld(true);
+ const head=bones.find(b=>b.uuid===mapping.head),hips=bones.find(b=>b.uuid===mapping.hips);
+ if(!head||!hips)return false;
+ const hp=head.getWorldPosition(new THREE.Vector3()),pp=hips.getWorldPosition(new THREE.Vector3());
+ if(hp.y>=pp.y)return false;
+ root.rotation.x+=Math.PI;root.updateMatrixWorld(true);
+ log('Auto orientation correction applied: mapped Head was below Hips; rotated 180° around X. Verify preview.');
+ return true;
+}
 function frameRoot(root){
  const box=new THREE.Box3().setFromObject(root);if(box.isEmpty())return;
  const size=box.getSize(new THREE.Vector3()), center=box.getCenter(new THREE.Vector3());
@@ -349,8 +348,8 @@ $('file').addEventListener('change',async e=>{
    const loader=new FBXLoader(manager);root=loader.parse(await file.arrayBuffer(),'');
   }
   disposeRoot();currentRoot=root;scene.add(root);
-  gather(root);autoMap();renderShapes();frameRoot(root);refreshTextureTargets();refreshMeshDeleteTargets();updateChecks();$('applyMaterial').disabled=false;$('applyTexture').disabled=false;
-  $('modelState').textContent=file.name;populatePhysicsNodeSelects();$('runValidator').disabled=false;$('frame').disabled=false;$('wire').disabled=false;$('downloadReport').disabled=false;$('exportVrm').disabled=false;$('rotate180').disabled=false;$('resetRot').disabled=false;$('resetScale').disabled=false;$('autoTPose').disabled=false;$('resetPose').disabled=false;
+  gather(root);autoMap();if(ext==='glb'||ext==='gltf')autoCorrectUpright(root);renderShapes();frameRoot(root);refreshTextureTargets();refreshMeshDeleteTargets();updateChecks();$('applyMaterial').disabled=false;$('applyTexture').disabled=false;
+  $('modelState').textContent=file.name;$('runValidator').disabled=false;$('frame').disabled=false;$('wire').disabled=false;$('downloadReport').disabled=false;$('exportVrm').disabled=false;$('rotate180').disabled=false;$('resetRot').disabled=false;$('resetScale').disabled=false;$('fitSize').disabled=false;$('autoTPose').disabled=false;$('resetPose').disabled=false;
   poseSnapshot=null;
   $('rotX').value=Math.round(THREE.MathUtils.radToDeg(root.rotation.x));$('rotY').value=Math.round(THREE.MathUtils.radToDeg(root.rotation.y));$('rotZ').value=Math.round(THREE.MathUtils.radToDeg(root.rotation.z));
   log(`Model imported: ${file.name}\nBone: ${bones.length}\nMorph targets: ${morphs.length}\nAdditional files selected: ${Math.max(0,all.length-1)}\nIf external textures are still missing, package the GLTF as a GLB before importing.`);
@@ -360,13 +359,44 @@ function applyRotation(){if(!currentRoot)return;currentRoot.rotation.set(THREE.M
 for(const id of ['rotX','rotY','rotZ'])$(id).addEventListener('change',applyRotation);
 $('rotate180').addEventListener('click',()=>{if(!currentRoot)return;$('rotY').value=(Number($('rotY').value)+180)%360;applyRotation()});
 $('resetRot').addEventListener('click',()=>{$('rotX').value=0;$('rotY').value=0;$('rotZ').value=0;applyRotation()});
+function getFitHeights(){
+ if(!currentRoot)return null;currentRoot.updateMatrixWorld(true);
+ const meshBox=new THREE.Box3();currentRoot.traverse(o=>{if(o.isMesh)meshBox.expandByObject(o)});
+ const head=bones.find(b=>b.uuid===mapping.head),hips=bones.find(b=>b.uuid===mapping.hips);
+ if(meshBox.isEmpty()||!head||!hips)return null;
+ const meshH=meshBox.getSize(new THREE.Vector3()).y;
+ const ys=bones.map(b=>b.getWorldPosition(new THREE.Vector3()).y),boneH=Math.max(...ys)-Math.min(...ys);
+ return meshH>1e-6&&boneH>1e-6?{meshH,boneH,hips}:null;
+}
+function applySizeFit(){
+ const f=getFitHeights();if(!f){log('Cannot compare sizes: map Hips and Head and ensure mesh geometry exists.');return}
+ const mode=$('fitMode').value,factor=mode==='mesh'?f.boneH/f.meshH:f.meshH/f.boneH;
+ if(!Number.isFinite(factor)||factor<0.01||factor>100){log('Fit ratio outside safe range (0.01–100); no changes applied.');return}
+ if(mode==='mesh'){
+  const cache=new Map();
+  currentRoot.traverse(o=>{if(!o.isMesh||!o.geometry)return;const original=o.geometry;
+   if(!cache.has(original)){const g=original.clone();g.scale(factor,factor,factor);
+    for(const targets of Object.values(g.morphAttributes||{}))for(const attr of targets)if(attr.itemSize>=3){for(let i=0;i<attr.count;i++){attr.setXYZ(i,attr.getX(i)*factor,attr.getY(i)*factor,attr.getZ(i)*factor)}attr.needsUpdate=true}
+    g.computeBoundingBox();g.computeBoundingSphere();cache.set(original,g)}o.geometry=cache.get(original);
+  });
+ }else{
+  currentRoot.updateMatrixWorld(true);const pivot=f.hips.getWorldPosition(new THREE.Vector3()),targets=new Map();
+  for(const bone of bones){const wp=bone.getWorldPosition(new THREE.Vector3());targets.set(bone,pivot.clone().add(wp.sub(pivot).multiplyScalar(factor)))}
+  for(const [bone,wp] of targets)bone.position.copy(bone.parent?bone.parent.worldToLocal(wp):wp);
+  currentRoot.updateMatrixWorld(true);
+  const skels=new Set();currentRoot.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)skels.add(o.skeleton)});
+  for(const sk of skels){sk.calculateInverses();sk.update()}
+ }
+ currentRoot.updateMatrixWorld(true);frameRoot(currentRoot);log((mode==='mesh'?'Model':'Skeleton')+' fitted by '+factor.toFixed(4)+'×. Check the preview before export.');
+}
+$('fitSize').addEventListener('click',applySizeFit);
 function applyScale(){if(!currentRoot)return;const v=THREE.MathUtils.clamp(Number($('modelScale').value)||1,0.01,100);$('modelScale').value=String(v);currentRoot.scale.setScalar(v);currentRoot.updateMatrixWorld(true)}
 $('modelScale').addEventListener('change',applyScale);$('resetScale').addEventListener('click',()=>{$('modelScale').value='1';applyScale()});
 $('deleteMesh').addEventListener('click',()=>{if(!currentRoot)return;const id=$('meshDeleteTarget').value;let target=null;currentRoot.traverse(o=>{if(o.uuid===id&&o.isMesh)target=o});if(!target){log('The selected mesh could not be found.');return}const name=target.name||'(unnamed mesh)';target.parent?.remove(target);gather(currentRoot);autoMap();renderShapes();refreshTextureTargets();refreshMeshDeleteTargets();updateChecks();log('Deleted mesh: '+name+'. This cannot be undone; re-import the original model if needed.');});
 $('thumbnailFile').addEventListener('change',async()=>{const f=$('thumbnailFile').files?.[0];thumbnailDataUrl=null;thumbnailMime=null;if(!f){$('thumbnailPreview').textContent='No thumbnail selected.';return}if(!/^image\/(png|jpeg)$/.test(f.type)){log('Thumbnails must be PNG or JPG for glTF/VRM compatibility.');$('thumbnailFile').value='';return}if(f.size>2*1024*1024){log('Thumbnail exceeds the 2 MB limit.');$('thumbnailFile').value='';return}try{thumbnailDataUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(r.error);r.readAsDataURL(f)});thumbnailMime=f.type;$('thumbnailPreview').textContent='Selected: '+f.name+' ('+Math.round(f.size/1024)+' KB). It will be embedded in the VRM metadata.';log('Loaded metadata thumbnail: '+f.name)}catch(e){log('Could not read thumbnail: '+e.message)}});
 function boneFor(target){const id=mapping[target];return bones.find(b=>b.uuid===id)||null}
 function savePoseSnapshot(){if(!currentRoot)return;poseSnapshot=new Map();bones.forEach(b=>poseSnapshot.set(b.uuid,{position:b.position.clone(),quaternion:b.quaternion.clone(),scale:b.scale.clone()}))}
-function restorePoseSnapshot(){if(!currentRoot||!poseSnapshot)return;bones.forEach(b=>{const p=poseSnapshot.get(b.uuid);if(p){b.position.copy(p.position);b.quaternion.copy(p.quaternion);b.scale.copy(p.scale)}});currentRoot.updateMatrixWorld(true);log('Restored the original pose saved when the model was imported.')}
+function restorePoseSnapshot(){if(!currentRoot||!poseSnapshot)return;bones.forEach(b=>{const p=poseSnapshot.get(b.uuid);if(p){b.position.copy(p.position);b.quaternion.copy(p.quaternion);b.scale.copy(p.scale)}});currentRoot.updateMatrixWorld(true);log('Reset Pose: restored the original pose saved when the model was imported.')}
 function rotateBoneChainToward(bone, child, targetWorldDir){
  if(!bone||!child)return false;
  currentRoot.updateMatrixWorld(true);
@@ -434,8 +464,6 @@ function validateVrm0Glb(buffer){
  }catch(e){errors.push('Could not read or validate GLB: '+e.message)}return {errors,warnings};
 }
 
-$('addSpring').addEventListener('click',()=>{const root=bones.find(b=>b.uuid===$('springRoot').value);if(!root){log('Select a SpringBone root first.');return}const all=descendantsBoneNames(root);if(!all.length){log('No bones found in the selected hierarchy.');return}configuredSpringGroups.push({label:root.name||'SpringBone',boneNames:all,stiffness:Math.max(0,Number($('springStiff').value)||0),drag:Math.min(1,Math.max(0,Number($('springDrag').value)||0)),radius:Math.max(0,Number($('springRadius').value)||0)});renderPhysicsLists();log('Secondary Bone Group added.');});
-$('addCollider').addEventListener('click',()=>{const node=bones.find(b=>b.uuid===$('colliderNode').value);if(!node){log('Select a Collider node first.');return}configuredColliderGroups.push({label:node.name||'Collider',nodeName:node.name,offset:{x:Number($('colX').value)||0,y:Number($('colY').value)||0,z:Number($('colZ').value)||0},radius:Math.max(0.001,Number($('colR').value)||0.08)});renderPhysicsLists();log('Collider Group added.');});
 $('runValidator').addEventListener('click',()=>{if(!currentRoot){$('validatorResult').textContent='No model loaded.';return}const problems=[];if(!mapping.hips)problems.push('Hips is not mapped');if(!mapping.head)problems.push('Head is not mapped');$('validatorResult').textContent=problems.length?'Pre-export warning: '+problems.join('; '):'Basic check passed: hips and head are mapped. Full VRM validation will run after the VRM package is created.';});
 $('exportVrm').addEventListener('click',async()=>{
  if(!currentRoot){log('Export bị hủy: chưa nạp model.');return}
@@ -451,13 +479,13 @@ $('exportVrm').addEventListener('click',async()=>{
   while(off<glb.byteLength){const len=view.getUint32(off,true),type=view.getUint32(off+4,true),bytes=new Uint8Array(glb,off+8,len);if(type===0x4e4f534a)json=JSON.parse(new TextDecoder().decode(bytes).replace(/[\u0000\u0020]+$/g,''));else if(type===0x004e4942)bin=bytes.slice();off+=8+len}
   if(!json)throw new Error('Could not read the intermediate GLB.');
   // Honest provenance: this file is authored by Aster VRM Workshop, not UniGLTF/UniVRM.
-  json.asset=json.asset||{};json.asset.generator='Aster VRM Workshop v8';
+  json.asset=json.asset||{};json.asset.generator='Aster VRM Workshop v9';
   const nodeMap=new Map();(json.nodes||[]).forEach((n,i)=>{if(n.name){if(!nodeMap.has(n.name))nodeMap.set(n.name,[]);nodeMap.get(n.name).push(i)}});
   const humanBones=[];
   for(const [target] of humanoid){const bone=bones.find(b=>b.uuid===mapping[target]);if(!bone)continue;const hits=nodeMap.get(bone.name)||[];if(hits.length===1)humanBones.push({bone:target,node:hits[0]});else if(hits.length>1)duplicateNames.add(bone.name)}
   if(duplicateNames.size)throw new Error('Duplicate bone names prevent safe node mapping: '+Array.from(duplicateNames).join(', ')+'. Rename the duplicate bones in a 3D tool and try again.');
   const head=humanBones.find(x=>x.bone==='head');
-  const ext={specVersion:'0.0',exporterVersion:'Aster VRM Workshop v8',meta:{title:$('avatarName').value.trim()||(currentFile?.name||'Avatar').replace(/\.[^.]+$/,''),version:'1.0',author:$('avatarAuthor').value.trim(),contactInformation:'',reference:'',allowedUserName:'Everyone',violentUssageName:'Allow',sexualUssageName:'Allow',commercialUssageName:'Allow',otherPermissionUrl:'',licenseName:'Redistribution_Prohibited',otherLicenseUrl:''},humanoid:{humanBones,armStretch:0.05,legStretch:0.05,upperArmTwist:0.5,lowerArmTwist:0.5,upperLegTwist:0.5,lowerLegTwist:0.5, feetSpacing:0,hasTranslationDoF:false},firstPerson:{firstPersonBone:head?.node??humanBones[0].node,firstPersonBoneOffset:{x:0,y:0.06,z:0},meshAnnotations:[],lookAtTypeName:'Bone',lookAtHorizontalInner:{curve:[0,0,0,0],xRange:90,yRange:10},lookAtHorizontalOuter:{curve:[0,0,0,0],xRange:90,yRange:10},lookAtVerticalDown:{curve:[0,0,0,0],xRange:90,yRange:10},lookAtVerticalUp:{curve:[0,0,0,0],xRange:90,yRange:10}},blendShapeMaster:{blendShapeGroups:buildVrm0BlendShapeGroups(json)},secondaryAnimation:{boneGroups:configuredSpringGroups.map(g=>({comment:g.label,stiffiness:g.stiffness,gravityPower:0,gravityDir:{x:0,y:-1,z:0},dragForce:g.drag,hitRadius:g.radius,bones:g.boneNames.map(n=>{const h=nodeMap.get(n)||[];if(h.length!==1)throw new Error('Could not uniquely map Secondary bone: '+n);return h[0]}),colliderGroups:configuredColliderGroups.map((_,i)=>i)})),colliderGroups:configuredColliderGroups.map(g=>{const h=nodeMap.get(g.nodeName)||[];if(h.length!==1)throw new Error('Could not uniquely map Collider node: '+g.nodeName);return {node:h[0],colliders:[{offset:g.offset,radius:g.radius}]}})},materialProperties:buildVrm0MaterialProperties(json)};
+  const ext={specVersion:'0.0',exporterVersion:'Aster VRM Workshop v8',meta:{title:$('avatarName').value.trim()||(currentFile?.name||'Avatar').replace(/\.[^.]+$/,''),version:'1.0',author:$('avatarAuthor').value.trim(),contactInformation:'',reference:'',allowedUserName:'Everyone',violentUssageName:'Allow',sexualUssageName:'Allow',commercialUssageName:'Allow',otherPermissionUrl:'',licenseName:'Redistribution_Prohibited',otherLicenseUrl:''},humanoid:{humanBones,armStretch:0.05,legStretch:0.05,upperArmTwist:0.5,lowerArmTwist:0.5,upperLegTwist:0.5,lowerLegTwist:0.5, feetSpacing:0,hasTranslationDoF:false},firstPerson:{firstPersonBone:head?.node??humanBones[0].node,firstPersonBoneOffset:{x:0,y:0.06,z:0},meshAnnotations:[],lookAtTypeName:'Bone',lookAtHorizontalInner:{curve:[0,0,0,0],xRange:90,yRange:10},lookAtHorizontalOuter:{curve:[0,0,0,0],xRange:90,yRange:10},lookAtVerticalDown:{curve:[0,0,0,0],xRange:90,yRange:10},lookAtVerticalUp:{curve:[0,0,0,0],xRange:90,yRange:10}},blendShapeMaster:{blendShapeGroups:buildVrm0BlendShapeGroups(json)},materialProperties:buildVrm0MaterialProperties(json)};
   const result=makeGlbWithVrm0Extension(glb,ext,thumbnailDataUrl,thumbnailMime);const validation=validateVrm0Glb(result);if(validation.errors.length)throw new Error('VRM Structure Validator blocked the download: '+validation.errors.join(' | '));if(validation.warnings.length)log('Validator cảnh báo: '+validation.warnings.join(' | '));const blob=new Blob([result],{type:'model/gltf-binary'});if(!blob.size)throw new Error('File VRM tạo ra có 0 byte.');if(window.__asterVrmObjectUrl)URL.revokeObjectURL(window.__asterVrmObjectUrl);const url=URL.createObjectURL(blob);window.__asterVrmObjectUrl=url;const filename=(currentFile?.name||'avatar').replace(/\.[^.]+$/,'')+'_VRM0.vrm';const link=$('downloadLink');link.href=url;link.download=filename;link.textContent='Download VRM 0.x ('+blob.size.toLocaleString()+' bytes)';link.setAttribute('type','application/octet-stream');$('downloadInfo').textContent='Created '+filename+' · '+blob.size.toLocaleString()+' bytes. Nếu tải tự động không bắt đầu, chạm liên kết xanh này. URL tải được giữ đến khi nạp model mới hoặc xuất lại.';$('downloadReady').style.display='block';$('downloadReady').scrollIntoView({behavior:'smooth',block:'center'});$('validatorResult').textContent='VRM Structure Validator: no blocking errors found.';try{link.click();log('Automatic download requested. If your browser does not download the file, use the manual download link shown in Section 1.')}catch(downloadErr){log('Chrome không khởi chạy tải tự động: '+downloadErr.message+'. Dùng liên kết tải thủ công ở Mục 1.')}
   log('Created VRM 0.x file ('+blob.size+' bytes). Chạm nút “Download VRM 0.x” trong khung bên dưới. Nếu Chrome chặn tải tự động, liên kết tải thủ công vẫn còn hiển thị.');
  }catch(err){$('downloadReady').style.display='none';$('validatorResult').textContent='VRM export failed: '+(err.message||err);log('VRM export failed: '+(err.message||err));}finally{$('exportVrm').disabled=false}
@@ -467,7 +495,7 @@ $('runAutoMapping').addEventListener('click',()=>{if(!currentRoot){log('Please n
 $('clearMapping').addEventListener('click',()=>{mapping={};renderMapping();log('All mappings cleared. You can now assign them manually.')});
 $('frame').addEventListener('click',()=>{if(currentRoot)frameRoot(currentRoot)});
 $('wire').addEventListener('click',()=>{if(!currentRoot)return;wire=!wire;currentRoot.traverse(o=>{if(o.isMesh)for(const m of (Array.isArray(o.material)?o.material:[o.material]))m.wireframe=wire});$('wire').textContent=wire?'Disable Wireframe':'Wireframe'});
-$('reset').addEventListener('click',()=>{configuredSpringGroups=[];configuredColliderGroups=[];renderPhysicsLists();$('validatorResult').textContent='Not yet chạy kiểm tra.';$('downloadReady').style.display='none';$('applyMaterial').disabled=true;$('applyTexture').disabled=true;$('applyColor').disabled=true;disposeRoot();refreshTextureTargets();bones=[];morphs=[];mapping={};$('file').value='';$('analyze').disabled=true;$('frame').disabled=true;$('wire').disabled=true;$('downloadReport').disabled=true;$('exportVrm').disabled=true;$('rotate180').disabled=true;$('resetRot').disabled=true;$('resetScale').disabled=true;$('deleteMesh').disabled=true;$('autoTPose').disabled=true;$('resetPose').disabled=true;poseSnapshot=null;$('modelState').textContent='No model loaded';$('meshDeleteTarget').innerHTML='<option value="">Import a model trước</option>';$('modelScale').value='1';$('rotX').value='0';$('rotY').value='0';$('rotZ').value='0';$('boneCount').textContent='0 bones';$('shapeCount').textContent='0';$('mapping').textContent='Import a model rồi nhấn “Analyze Bones”.';$('shapes').textContent='Not analyzed yet.';$('checks').textContent='No results yet.';log('Model cleared.')});
+$('reset').addEventListener('click',()=>{configuredSpringGroups=[];configuredColliderGroups=[];renderPhysicsLists();$('validatorResult').textContent='Not yet chạy kiểm tra.';$('downloadReady').style.display='none';$('applyMaterial').disabled=true;$('applyTexture').disabled=true;$('applyColor').disabled=true;disposeRoot();refreshTextureTargets();bones=[];morphs=[];mapping={};$('file').value='';$('analyze').disabled=true;$('frame').disabled=true;$('wire').disabled=true;$('downloadReport').disabled=true;$('exportVrm').disabled=true;$('rotate180').disabled=true;$('resetRot').disabled=true;$('resetScale').disabled=true;$('fitSize').disabled=true;$('deleteMesh').disabled=true;$('autoTPose').disabled=true;$('resetPose').disabled=true;poseSnapshot=null;$('modelState').textContent='No model loaded';$('meshDeleteTarget').innerHTML='<option value="">Import a model trước</option>';$('modelScale').value='1';$('rotX').value='0';$('rotY').value='0';$('rotZ').value='0';$('boneCount').textContent='0 bones';$('shapeCount').textContent='0';$('mapping').textContent='Import a model rồi nhấn “Analyze Bones”.';$('shapes').textContent='Not analyzed yet.';$('checks').textContent='No results yet.';log('Model cleared.')});
 $('downloadReport').addEventListener('click',()=>{
  if(!currentRoot)return;
  const report={tool:'Aster VRM Workshop v8.7',sourceFile:currentFile?.name||null,createdAt:new Date().toISOString(),notice:'Mapping report only; this is NOT a VRM file and does not certify compatibility.',bones:bones.map(b=>({name:b.name,uuid:b.uuid,parent:b.parent?.name||null})),humanoidMapping:Object.fromEntries(humanoid.map(([target])=>[target,bones.find(b=>b.uuid===mapping[target])?.name||null])),morphTargets:morphs};
