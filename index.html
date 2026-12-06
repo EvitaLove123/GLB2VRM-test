@@ -212,7 +212,15 @@ function score(name, aliases, target){
  if(/(?:tip|end|dummy|helper|socket|weapon|先)$/i.test(raw))return 0;
  // Generic numbered finger labels do not identify a side, digit, or segment.
  if(/^(?:finger|handfinger)[_\- ]?0*\d+$/i.test(raw.trim()))return 0;
- const n=norm(name);let best=0;
+ const n=norm(name);
+ // Mixamo finger convention: LeftHandIndex1/2/3 = proximal/intermediate/distal.
+ const mixamoFinger=n.match(/^(left|right)(?:hand)?(thumb|index|middle|ring|little)([123])$/);
+ if(mixamoFinger){
+  const segment=({1:'Proximal',2:'Intermediate',3:'Distal'})[mixamoFinger[3]];
+  const expected=mixamoFinger[1]+mixamoFinger[2].charAt(0).toUpperCase()+mixamoFinger[2].slice(1)+segment;
+  return target.toLowerCase()===expected.toLowerCase()?210:0;
+ }
+ let best=0;
  for(const a of aliases){
   const x=norm(a);if(!x)continue;
   if(n===x){best=Math.max(best,200);continue;}
