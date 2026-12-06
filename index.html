@@ -350,7 +350,7 @@ $('file').addEventListener('change',async e=>{
   disposeRoot();currentRoot=root;scene.add(root);
   gather(root);autoMap();if(ext==='glb'||ext==='gltf')autoCorrectUpright(root);renderShapes();frameRoot(root);refreshTextureTargets();refreshMeshDeleteTargets();updateChecks();$('applyMaterial').disabled=false;$('applyTexture').disabled=false;
   $('modelState').textContent=file.name;$('runValidator').disabled=false;$('frame').disabled=false;$('wire').disabled=false;$('downloadReport').disabled=false;$('exportVrm').disabled=false;$('rotate180').disabled=false;$('resetRot').disabled=false;$('resetScale').disabled=false;$('fitSize').disabled=false;$('autoTPose').disabled=false;$('resetPose').disabled=false;
-  poseSnapshot=null;
+  poseSnapshot=null;savePoseSnapshot();
   $('rotX').value=Math.round(THREE.MathUtils.radToDeg(root.rotation.x));$('rotY').value=Math.round(THREE.MathUtils.radToDeg(root.rotation.y));$('rotZ').value=Math.round(THREE.MathUtils.radToDeg(root.rotation.z));
   log(`Model imported: ${file.name}\nBone: ${bones.length}\nMorph targets: ${morphs.length}\nAdditional files selected: ${Math.max(0,all.length-1)}\nIf external textures are still missing, package the GLTF as a GLB before importing.`);
  }catch(err){log(`Lỗi nạp model:\n${err.message||err}`);$('modelState').textContent='Import thất bại';}
@@ -382,7 +382,7 @@ function applySizeFit(){
  }else{
   currentRoot.updateMatrixWorld(true);const pivot=f.hips.getWorldPosition(new THREE.Vector3()),targets=new Map();
   for(const bone of bones){const wp=bone.getWorldPosition(new THREE.Vector3());targets.set(bone,pivot.clone().add(wp.sub(pivot).multiplyScalar(factor)))}
-  for(const [bone,wp] of targets)bone.position.copy(bone.parent?bone.parent.worldToLocal(wp):wp);
+  for(const [bone,wp] of targets){bone.position.copy(bone.parent?bone.parent.worldToLocal(wp):wp);currentRoot.updateMatrixWorld(true);}
   currentRoot.updateMatrixWorld(true);
   const skels=new Set();currentRoot.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)skels.add(o.skeleton)});
   for(const sk of skels){sk.calculateInverses();sk.update()}
