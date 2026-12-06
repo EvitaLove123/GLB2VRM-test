@@ -59,13 +59,13 @@ footer{max-width:1200px;margin:auto;padding:0 16px 28px;color:var(--muted);font-
   <div class="notice">This build creates a VRM 0.x extension and validates its structure before download. It does not claim to be UniVRM/UniGLTF. Secondary physics is exported only when configured data is available; no spring bones or colliders are fabricated.</div>
   <h3>Export Log</h3><div id="log" class="notice" style="white-space:pre-wrap;max-height:220px;overflow:auto">Ready. Import a model to begin.</div><div id="downloadReady" class="notice success" style="display:none;margin-top:10px"><strong>Your VRM file is ready.</strong><p class="small">If Chrome does not start the download automatically, tap the download link below.</p><a id="downloadLink" href="#" download="avatar_VRM0.vrm" style="display:inline-block;padding:12px 16px;background:#245eea;color:white;border-radius:10px;text-decoration:none;font-weight:700">Download VRM 0.x</a><p id="downloadInfo" class="small" style="margin-top:8px"></p></div>
   <h3>Avatar / VRM Information</h3>
-  <label class="small" for="avatarName">Avatar / Model Name</label><input id="avatarName" type="text" placeholder="e.g. Hela Requiem" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;margin:5px 0 8px">
-  <label class="small" for="avatarAuthor">Author / Tác giả</label><input id="avatarAuthor" type="text" placeholder="Author name" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;margin:5px 0 8px">
+  <label class="small" for="avatarName">Avatar / Model Name</label><input id="avatarName" type="text" placeholder="Enter model name" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;margin:5px 0 8px">
+  <label class="small" for="avatarAuthor">Author</label><input id="avatarAuthor" type="text" placeholder="Author name" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;margin:5px 0 8px">
   <label class="small" for="thumbnailFile">Thumbnail (PNG, JPG; max 2 MB)</label><input id="thumbnailFile" type="file" accept="image/png,image/jpeg" style="width:100%;margin:5px 0 8px"><div id="thumbnailPreview" class="small">No thumbnail selected.</div>
   <h3>Materials & Textures</h3>
   <label class="small" for="alphaMode">Alpha Mode / Mesh</label><select id="alphaMode" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;margin:5px 0 8px"><option value="keep">Keep Original</option><option value="opaque">Opaque</option><option value="mask">Alpha Mask</option><option value="blend">Alpha Blend</option></select>
   <label class="small" for="shaderMode">Shader mode</label><select id="shaderMode" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;margin:5px 0 8px"><option value="keep">Keep Current Material</option><option value="unlit">Unlit (MeshBasicMaterial)</option><option value="lit">Lit (MeshStandardMaterial)</option></select>
-  <label class="small" for="textureTarget">Mesh / Material to Edit</label><select id="textureTarget" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;margin:5px 0 8px"><option value="">Import a model trước</option></select>
+  <label class="small" for="textureTarget">Mesh / Material to Edit</label><select id="textureTarget" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;margin:5px 0 8px"><option value="">Import a model first</option></select>
   <label class="small" for="materialColor">Material Color (applies to the selected material)</label><div class="row" style="margin:5px 0 8px"><input id="materialColor" type="color" value="#ffffff" style="width:58px;height:42px;padding:3px;border:1px solid var(--line);border-radius:8px"><input id="materialColorHex" type="text" value="#ffffff" maxlength="7" placeholder="#ffffff" style="width:105px;padding:9px;border:1px solid var(--line);border-radius:8px"><button id="applyColor" class="secondary" disabled>Apply Color</button></div>
   <label class="small" for="textureFile">Add / Replace Texture (PNG, JPG, WebP)</label><input id="textureFile" type="file" accept="image/png,image/jpeg,image/webp" style="width:100%;margin:5px 0 8px">
   <button id="applyMaterial" class="secondary" disabled>Apply Alpha / Shader</button><button id="applyTexture" class="secondary" disabled>Apply Texture to Selected Mesh</button>
@@ -98,24 +98,24 @@ footer{max-width:1200px;margin:auto;padding:0 16px 28px;color:var(--muted);font-
   <h3>Skeleton / Model Size Matching</h3>
   <div class="row"><select id="fitMode" style="flex:1;min-width:180px;padding:8px;border:1px solid var(--line);border-radius:8px"><option value="mesh">B — Scale Model to Skeleton</option><option value="skeleton">A — Scale Skeleton to Model</option></select><button id="fitSize" class="secondary" disabled>Analyze &amp; Fit</button></div>
   <p class="small">Compares mesh and mapped-bone height. The selected side is scaled uniformly around the model origin / hips. Review the preview before exporting.</p>
-  <h3>Remove Meshes</h3><div class="row"><select id="meshDeleteTarget" style="flex:1;min-width:180px;padding:9px;border:1px solid var(--line);border-radius:8px"><option value="">Import a model trước</option></select><button id="deleteMesh" class="danger" disabled>Delete Selected Mesh</button></div>
+  <h3>Remove Meshes</h3><div class="row"><select id="meshDeleteTarget" style="flex:1;min-width:180px;padding:9px;border:1px solid var(--line);border-radius:8px"><option value="">Import a model first</option></select><button id="deleteMesh" class="danger" disabled>Delete Selected Mesh</button></div>
   <p class="small">Deleting a mesh removes it from both the preview and the exported file. This cannot be undone; re-import the original model to restore it.</p>
   <div class="notice">Auto T-Pose is intended only for models in an A-pose. If the model uses another custom pose, adjust it manually or restore the original pose. This is not a general-purpose pose converter.</div>
 </section>
 <section class="card mapping">
   <div class="row between"><h2>3. Auto Bone Mapping</h2><span class="pill" id="boneCount">0 bones</span></div><div class="row" style="margin:8px 0 12px"><button id="runAutoMapping" type="button">Run Auto Mapping</button><button id="clearMapping" class="secondary" type="button">Clear Mapping</button></div>
   <p class="small">Mapping supports English/MMD names, detects R/L side markers even inside names, and normalizes full-width digits. Large numeric suffixes (_3…_12) are not automatically selected as finger segments. Standard unsuffixed names are preferred, followed by _1 when no standard name exists. Always review suggested bones.</p>
-  <div id="mapping" class="mapping-list"><div class="small">Import a model rồi nhấn “Analyze Bones”.</div></div>
+  <div id="mapping" class="mapping-list"><div class="small">Import a model, then select “Analyze Bones”. </div></div>
 </section>
 <section class="card shapes">
   <div class="row between"><h2>4. Morph Targets / Blendshapes</h2><span class="pill" id="shapeCount">0</span></div>
-  <p class="small">Morph targets được chuyển thành BlendShape Groups và bindings theo mesh/node, nếu GLTFExporter giữ được target data.</p>
+  <p class="small">Morph targets are converted to BlendShape Groups and mesh/node bindings when GLTFExporter preserves target data.</p>
   <div id="shapes" class="list"><div class="small">Not analyzed yet.</div></div>
   <h3>Quick Checks</h3>
   <div id="checks" class="small">No results yet.</div>
 </section>
 
-<section class="card" id="validatorPanel"><h2>6. VRM Structure Validator</h2><button id="runValidator" class="secondary" type="button" disabled>Validate VRM Structure Before Download</button><div id="validatorResult" class="small">Not yet chạy kiểm tra.</div></section>
+<section class="card" id="validatorPanel"><h2>6. VRM Structure Validator</h2><button id="runValidator" class="secondary" type="button" disabled>Validate VRM Structure Before Download</button><div id="validatorResult" class="small">Not validated yet.</div></section>
 
 </main>
 <footer>Privacy: this application does not upload model files to a server. JavaScript libraries are loaded from a CDN. Use an up-to-date browser and open the page over HTTPS or localhost for reliable JavaScript module support.</footer>
@@ -176,10 +176,13 @@ const humanoid = [
  ['rightLittleDistal',['rightlittleDistal','rightpinkyDistal','右小指２','右小指3']]
 ];
 function norm(s){
- let raw=String(s||'').toLowerCase().replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-0xFEE0));
- raw=raw.replace(/^(mixamorig[:_\-]?|armature[:_\-]?|skeleton[:_\-]?|bip001[:_\-]?|bip01[:_\-]?|bone[:_\-]?)/i,'');
- const hasJapaneseSide=/[左右]/.test(raw);
- // Translate MMD side/finger words before punctuation cleanup.
+ let raw=String(s||'').toLowerCase().replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-0xFEE0)).trim();
+ // Normalize common namespaces and VRoid/VRM J_Bip prefixes.
+ raw=raw.replace(/^(mixamorig[:_\\-]?|armature[:_\\-]?|skeleton[:_\\-]?|bip001[:_\\-]?|bip01[:_\\-]?|bone[:_\\-]?)/i,'');
+ raw=raw.replace(/^j[_\\-.]?bip[_\\-.]?c[_\\-.]?/i,'');
+ raw=raw.replace(/^j[_\\-.]?bip[_\\-.]?([lr])[_\\-.]?/i,'$1_');
+ const japaneseSide=/[左右]/.test(raw);
+ // Translate Japanese MMD names before removing separators.
  raw=raw.replace(/左ひじ|左肘/g,' left elbow ').replace(/右ひじ|右肘/g,' right elbow ')
   .replace(/左手首/g,' left hand ').replace(/右手首/g,' right hand ')
   .replace(/左つま先/g,' left toes ').replace(/右つま先/g,' right toes ')
@@ -190,29 +193,36 @@ function norm(s){
   .replace(/上半身３?/g,' spine ').replace(/下半身/g,' hips ').replace(/つま先/g,' toes ').replace(/足首/g,' foot ').replace(/ひざ|膝/g,' knee ');
  raw=raw.replace(/upperarm/g,' upper arm ').replace(/lowerarm/g,' lower arm ').replace(/forearm/g,' forearm ')
   .replace(/upperleg|thigh/g,' upper leg ').replace(/lowerleg|calf|shin/g,' lower leg ').replace(/wrist/g,' hand ').replace(/ankle/g,' foot ');
- // Reorder explicit side markers so UpperArm_R_1 and IndexProximal_R_1
- // become rightupperarm / rightindexproximal. Keep MMD finger digit suffixes.
+ // Extract side markers in prefixes, suffixes, and delimited names (e.g. UpperArm_R_1).
  let side='';
- const sideMatch=raw.match(/(?:^|[_\-.\s])(left|right|l|r)(?=$|[_\-.\s])/i);
- if(sideMatch){side=/^(l|left)$/i.test(sideMatch[1])?'left':'right';raw=raw.replace(sideMatch[0],' ');if(!hasJapaneseSide)raw=raw.replace(/[_\-.\s]*\d+\s*$/,'');}
- raw=raw.replace(/\b(left|right)\b/g,' ');
+ const sideMatch=raw.match(/(?:^|[_\\-.\\s])(left|right|l|r)(?=$|[_\\-.\\s])/i);
+ if(sideMatch){
+  side=/^(l|left)$/i.test(sideMatch[1])?'left':'right';
+  raw=raw.replace(sideMatch[0],' ');
+  // Numeric suffixes after explicitly named English bones are index noise.
+  if(!japaneseSide && /(?:upperarm|lowerarm|forearm|hand|upperleg|lowerleg|foot|toes|thumb|index|middle|ring|little|proximal|intermediate|distal)/i.test(raw))
+   raw=raw.replace(/[_\\-.\\s]*\\d+\\s*$/,'');
+ }
+ raw=raw.replace(/\\b(left|right)\\b/g,' ');
  raw=raw.replace(/[^a-z0-9]/g,'');
  return side+raw;
 }
 function score(name, aliases, target){
- const n=norm(name);let best=0;
- for(const a of aliases){const x=norm(a);if(!x)continue;
-  if(n===x){best=Math.max(best,180);continue;}
-  // Allow known rig prefixes/namespace remnants, but avoid broad substring matches.
-  if(n.endsWith(x)||n.startsWith(x))best=Math.max(best,75);
- }
  const raw=String(name||'');
- if(/(?:tip|end|dummy|helper|socket|weapon|先)/i.test(raw))return 0;
- if(/^root$/i.test(raw)&&target!=='hips')return 0;
- if(target==='hips'&&/^(root|center)$/i.test(raw))best=Math.min(best,58);
+ if(/(?:tip|end|dummy|helper|socket|weapon|先)$/i.test(raw))return 0;
+ // Generic numbered finger labels do not identify a side, digit, or segment.
+ if(/^(?:finger|handfinger)[_\\- ]?0*\\d+$/i.test(raw.trim()))return 0;
+ const n=norm(name);let best=0;
+ for(const a of aliases){
+  const x=norm(a);if(!x)continue;
+  if(n===x){best=Math.max(best,200);continue;}
+  // Permit a namespace/prefix around a complete alias, but not partial word matches.
+  if(n.endsWith(x)||n.startsWith(x))best=Math.max(best,85);
+ }
+ if(/^root$/i.test(raw.trim())&&target!=='hips')return 0;
+ if(target==='hips'&&/^(root|center)$/i.test(raw.trim()))best=Math.max(best,65);
  return best;
 }
-
 function init3d(){
  scene=new THREE.Scene(); scene.background=new THREE.Color(0x111827);
  camera=new THREE.PerspectiveCamera(45,viewport.clientWidth/viewport.clientHeight,.01,10000); camera.position.set(0,1.5,4);
@@ -263,7 +273,7 @@ function autoMap(){
  }
  renderMapping();
  const mapped=Object.values(mapping).filter(Boolean).length;
- log(`Auto Mapping: ${mapped}/${humanoid.length} slots. Tên Finger01 dạng số chung không được tự gán khi chưa xác định được ngón/tay/đốt, nhằm tránh mapping sai. Please kiểm tra các ô chưa gán.`);
+ log(`Auto Mapping: ${mapped}/${humanoid.length} slots. Generic names such as Finger01 are not auto-assigned because the finger, side, and segment cannot be identified reliably. Review all unassigned slots.`);
 }
 function renderMapping(){
  const el=$('mapping');el.innerHTML='';
@@ -277,7 +287,7 @@ function renderMapping(){
   row.append(label,select);el.appendChild(row);
  }
  const mapped=Object.values(mapping).filter(Boolean).length;
- $('boneCount').textContent=`${bones.length} bones · ${mapped}/${humanoid.length} gợi ý`;
+ $('boneCount').textContent=`${bones.length} bones · ${mapped}/${humanoid.length} mapped`;
 }
 function renderShapes(){
  const el=$('shapes');el.innerHTML='';
@@ -286,13 +296,13 @@ function renderShapes(){
 }
 function refreshTextureTargets(){
  const sel=$('textureTarget');if(!sel)return;const old=sel.value;sel.innerHTML='';
- sel.add(new Option(currentRoot?'— Select mesh/material —':'Import a model trước',''));
+ sel.add(new Option(currentRoot?'— Select mesh/material —':'Import a model first',''));
  if(currentRoot)currentRoot.traverse(o=>{if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach((m,i)=>{if(!m)return;const value=o.uuid+'|'+i;sel.add(new Option(`${o.name||'(unnamed mesh)'} — ${m.name||'Material '+(i+1)}`,value))})});
  if([...sel.options].some(o=>o.value===old))sel.value=old;
  $('applyColor').disabled=!sel.value;
  if(sel.value)eachSelectedMaterial(mat=>{if(mat.color){const c='#'+mat.color.getHexString();$('materialColor').value=c;$('materialColorHex').value=c}});
 }
-function refreshMeshDeleteTargets(){const sel=$('meshDeleteTarget');if(!sel)return;sel.innerHTML='';if(!currentRoot){sel.add(new Option('Import a model trước',''));$('deleteMesh').disabled=true;return}let count=0;currentRoot.traverse(o=>{if(o.isMesh){sel.add(new Option((o.name||'(unnamed mesh)')+' · '+o.type,o.uuid));count++}});if(!count)sel.add(new Option('No meshes',''));$('deleteMesh').disabled=count===0;}
+function refreshMeshDeleteTargets(){const sel=$('meshDeleteTarget');if(!sel)return;sel.innerHTML='';if(!currentRoot){sel.add(new Option('Import a model first',''));$('deleteMesh').disabled=true;return}let count=0;currentRoot.traverse(o=>{if(o.isMesh){sel.add(new Option((o.name||'(unnamed mesh)')+' · '+o.type,o.uuid));count++}});if(!count)sel.add(new Option('No meshes',''));$('deleteMesh').disabled=count===0;}
 function eachSelectedMaterial(fn){
  const value=$('textureTarget').value;if(!value||!currentRoot)return false;const [uuid,indexText]=value.split('|');let found=false;
  currentRoot.traverse(o=>{if(o.uuid!==uuid||!o.isMesh)return;const idx=Number(indexText);const mats=Array.isArray(o.material)?o.material:[o.material];if(mats[idx]){fn(mats[idx],o,idx);found=true}});return found;
@@ -312,12 +322,12 @@ $('materialColor').addEventListener('input',()=>{$('materialColorHex').value=$('
 $('materialColorHex').addEventListener('change',()=>{let v=$('materialColorHex').value.trim();if(!v.startsWith('#'))v='#'+v;if(/^#[0-9a-fA-F]{6}$/.test(v))$('materialColor').value=v.toLowerCase()});
 $('applyColor').addEventListener('click',()=>{const raw=$('materialColorHex').value.trim();const color=/^#[0-9a-fA-F]{6}$/.test(raw)?raw:$('materialColor').value;const ok=eachSelectedMaterial(mat=>{if(mat.color)mat.color.set(color);else log('The selected material does not have an editable color property.');mat.needsUpdate=true});if(ok){updateChecks();log('Changed the selected material color to '+color+'.')}else log('Import a model and select a mesh/material first.')});
 $('applyMaterial').addEventListener('click',applyMaterialSettings);
-$('applyTexture').addEventListener('click',async()=>{const file=$('textureFile').files?.[0];if(!file){log('Select a PNG/JPG/WebP texture file first.');return}if(!currentRoot){log('Import a model first.');return}try{const url=URL.createObjectURL(file);const tex=await new THREE.TextureLoader().loadAsync(url);tex.colorSpace=THREE.SRGBColorSpace;tex.flipY=false;tex.needsUpdate=true;let ok=eachSelectedMaterial((mat)=>{mat.map=tex;mat.needsUpdate=true});if(!ok){log('Select the mesh/material that should receive the texture first.');URL.revokeObjectURL(url);return}updateChecks();log(`Applied ${file.name} to the selected material. A suitable UV map is required; this does not repair UVs or generate textures.`)}catch(err){log('Không nạp được texture: '+(err.message||err))}});
+$('applyTexture').addEventListener('click',async()=>{const file=$('textureFile').files?.[0];if(!file){log('Select a PNG/JPG/WebP texture file first.');return}if(!currentRoot){log('Import a model first.');return}try{const url=URL.createObjectURL(file);const tex=await new THREE.TextureLoader().loadAsync(url);tex.colorSpace=THREE.SRGBColorSpace;tex.flipY=false;tex.needsUpdate=true;let ok=eachSelectedMaterial((mat)=>{mat.map=tex;mat.needsUpdate=true});if(!ok){log('Select the mesh/material that should receive the texture first.');URL.revokeObjectURL(url);return}updateChecks();log(`Applied ${file.name} to the selected material. A suitable UV map is required; this does not repair UVs or generate textures.`)}catch(err){log('Could not load texture: '+(err.message||err))}});
 function updateChecks(){
  const mapped=Object.values(mapping).filter(Boolean).length;
  const meshCount=[];let skinned=0,meshes=0,materials=new Set(),textures=new Set(),images=new Set();
  currentRoot?.traverse(o=>{if(o.isMesh){meshes++;if(o.isSkinnedMesh)skinned++;for(const m of (Array.isArray(o.material)?o.material:[o.material])){if(m){materials.add(m.uuid);for(const v of Object.values(m)){if(v&&v.isTexture)textures.add(v.uuid);}}}}});
- $('checks').innerHTML=`<p>• Mesh: <b>${meshes}</b>; SkinnedMesh: <b>${skinned}</b></p><p>• Bone được dò: <b>${bones.length}</b></p><p>• Humanoid + ngón tay gợi ý: <b>${mapped}/${humanoid.length}</b></p><p>• Morph targets: <b>${morphs.length}</b></p><p>• Materials: <b>${materials.size}</b>; texture maps được phát hiện trong material: <b>${textures.size}</b></p><p>• Texture nhúng/ảnh GLB được nạp qua loader; cần kiểm tra trực quan alpha và vật liệu trong preview.</p><p>• Not yet tự chuyển shader sang MToon hoặc bảo đảm Virtual Droid tương thích.</p>`;
+ $('checks').innerHTML=`<p>• Mesh: <b>${meshes}</b>; SkinnedMesh: <b>${skinned}</b></p><p>• Detected bones: <b>${bones.length}</b></p><p>• Humanoid + ngón tay mapped: <b>${mapped}/${humanoid.length}</b></p><p>• Morph targets: <b>${morphs.length}</b></p><p>• Materials: <b>${materials.size}</b>; texture maps detected in materials: <b>${textures.size}</b></p><p>• Embedded textures and GLB images are loaded by the loader. Verify alpha and materials in the preview.</p><p>• This tool does not automatically convert shaders to MToon or guarantee compatibility with Virtual Droid.</p>`;
 }
 $('file').addEventListener('change',async e=>{
  const all=Array.from(e.target.files||[]);if(!all.length)return;
@@ -353,7 +363,7 @@ $('file').addEventListener('change',async e=>{
   poseSnapshot=null;savePoseSnapshot();
   $('rotX').value=Math.round(THREE.MathUtils.radToDeg(root.rotation.x));$('rotY').value=Math.round(THREE.MathUtils.radToDeg(root.rotation.y));$('rotZ').value=Math.round(THREE.MathUtils.radToDeg(root.rotation.z));
   log(`Model imported: ${file.name}\nBone: ${bones.length}\nMorph targets: ${morphs.length}\nAdditional files selected: ${Math.max(0,all.length-1)}\nIf external textures are still missing, package the GLTF as a GLB before importing.`);
- }catch(err){log(`Lỗi nạp model:\n${err.message||err}`);$('modelState').textContent='Import thất bại';}
+ }catch(err){log(`Model import failed:\n${err.message||err}`);$('modelState').textContent='Import failed';}
 });
 function applyRotation(){if(!currentRoot)return;currentRoot.rotation.set(THREE.MathUtils.degToRad(Number($('rotX').value)||0),THREE.MathUtils.degToRad(Number($('rotY').value)||0),THREE.MathUtils.degToRad(Number($('rotZ').value)||0));currentRoot.updateMatrixWorld(true)}
 for(const id of ['rotX','rotY','rotZ'])$(id).addEventListener('change',applyRotation);
@@ -422,10 +432,10 @@ $('autoTPose').addEventListener('click',()=>{
 });
 $('resetPose').addEventListener('click',restorePoseSnapshot);
 function makeGlbWithVrm0Extension(buffer, extension, thumbnailUrl=null, thumbnailType=null){
- const view=new DataView(buffer);if(view.getUint32(0,true)!==0x46546c67)throw new Error('GLTFExporter không trả về GLB nhị phân.');
+ const view=new DataView(buffer);if(view.getUint32(0,true)!==0x46546c67)throw new Error('GLTFExporter did not return a binary GLB.');
  let offset=12,json=null,bin=null;
  while(offset<buffer.byteLength){const len=view.getUint32(offset,true),type=view.getUint32(offset+4,true);const bytes=new Uint8Array(buffer,offset+8,len);if(type===0x4e4f534a)json=JSON.parse(new TextDecoder().decode(bytes).replace(/[\u0000\u0020]+$/g,''));else if(type===0x004e4942)bin=bytes.slice();offset+=8+len}
- if(!json)throw new Error('Không đọc được JSON chunk từ GLB.');
+ if(!json)throw new Error('Could not read the JSON chunk from the GLB.');
  json.extensions=json.extensions||{};
  if(thumbnailUrl){json.images=json.images||[];json.textures=json.textures||[];const imageIndex=json.images.length;json.images.push({uri:thumbnailUrl,mimeType:thumbnailType||'image/png',name:'VRM Meta Thumbnail'});const textureIndex=json.textures.length;json.textures.push({source:imageIndex,name:'VRM Meta Thumbnail'});extension.meta=extension.meta||{};extension.meta.texture=textureIndex;}
  json.extensions.VRM=extension;json.extensionsUsed=Array.from(new Set([...(json.extensionsUsed||[]),'VRM']));
@@ -466,7 +476,7 @@ function validateVrm0Glb(buffer){
 
 $('runValidator').addEventListener('click',()=>{if(!currentRoot){$('validatorResult').textContent='No model loaded.';return}const problems=[];if(!mapping.hips)problems.push('Hips is not mapped');if(!mapping.head)problems.push('Head is not mapped');$('validatorResult').textContent=problems.length?'Pre-export warning: '+problems.join('; '):'Basic check passed: hips and head are mapped. Full VRM validation will run after the VRM package is created.';});
 $('exportVrm').addEventListener('click',async()=>{
- if(!currentRoot){log('Export bị hủy: chưa nạp model.');return}
+ if(!currentRoot){log('Export cancelled: no model is loaded.');return}
  const required=['hips','spine','head','leftUpperArm','leftLowerArm','leftHand','rightUpperArm','rightLowerArm','rightHand','leftUpperLeg','leftLowerLeg','leftFoot','rightUpperLeg','rightLowerLeg','rightFoot'];
  const missing=required.filter(k=>!mapping[k]||!bones.some(b=>b.uuid===mapping[k]));
  if(missing.length){const msg='Cannot export VRM 0.x. Required bones are missing or unmapped: '+missing.join(', ')+'. Fix the mapping before exporting.';log(msg);$('validatorResult').textContent=msg;return}
@@ -486,16 +496,16 @@ $('exportVrm').addEventListener('click',async()=>{
   if(duplicateNames.size)throw new Error('Duplicate bone names prevent safe node mapping: '+Array.from(duplicateNames).join(', ')+'. Rename the duplicate bones in a 3D tool and try again.');
   const head=humanBones.find(x=>x.bone==='head');
   const ext={specVersion:'0.0',exporterVersion:'GLB2VRM v8.8',meta:{title:$('avatarName').value.trim()||(currentFile?.name||'Avatar').replace(/\.[^.]+$/,''),version:'1.0',author:$('avatarAuthor').value.trim(),contactInformation:'',reference:'',allowedUserName:'Everyone',violentUssageName:'Allow',sexualUssageName:'Allow',commercialUssageName:'Allow',otherPermissionUrl:'',licenseName:'Redistribution_Prohibited',otherLicenseUrl:''},humanoid:{humanBones,armStretch:0.05,legStretch:0.05,upperArmTwist:0.5,lowerArmTwist:0.5,upperLegTwist:0.5,lowerLegTwist:0.5, feetSpacing:0,hasTranslationDoF:false},firstPerson:{firstPersonBone:head?.node??humanBones[0].node,firstPersonBoneOffset:{x:0,y:0.06,z:0},meshAnnotations:[],lookAtTypeName:'Bone',lookAtHorizontalInner:{curve:[0,0,0,0],xRange:90,yRange:10},lookAtHorizontalOuter:{curve:[0,0,0,0],xRange:90,yRange:10},lookAtVerticalDown:{curve:[0,0,0,0],xRange:90,yRange:10},lookAtVerticalUp:{curve:[0,0,0,0],xRange:90,yRange:10}},blendShapeMaster:{blendShapeGroups:buildVrm0BlendShapeGroups(json)},secondaryAnimation:{boneGroups:[],colliderGroups:[]},materialProperties:buildVrm0MaterialProperties(json)};
-  const result=makeGlbWithVrm0Extension(glb,ext,thumbnailDataUrl,thumbnailMime);const validation=validateVrm0Glb(result);if(validation.errors.length)throw new Error('VRM Structure Validator blocked the download: '+validation.errors.join(' | '));if(validation.warnings.length)log('Validator cảnh báo: '+validation.warnings.join(' | '));const blob=new Blob([result],{type:'model/gltf-binary'});if(!blob.size)throw new Error('File VRM tạo ra có 0 byte.');if(window.__asterVrmObjectUrl)URL.revokeObjectURL(window.__asterVrmObjectUrl);const url=URL.createObjectURL(blob);window.__asterVrmObjectUrl=url;const filename=(currentFile?.name||'avatar').replace(/\.[^.]+$/,'')+'_VRM0.vrm';const link=$('downloadLink');link.href=url;link.download=filename;link.textContent='Download VRM 0.x ('+blob.size.toLocaleString()+' bytes)';link.setAttribute('type','application/octet-stream');$('downloadInfo').textContent='Created '+filename+' · '+blob.size.toLocaleString()+' bytes. Nếu tải tự động không bắt đầu, chạm liên kết xanh này. URL tải được giữ đến khi nạp model mới hoặc xuất lại.';$('downloadReady').style.display='block';$('downloadReady').scrollIntoView({behavior:'smooth',block:'center'});$('validatorResult').textContent='VRM Structure Validator: no blocking errors found.';try{link.click();log('Automatic download requested. If your browser does not download the file, use the manual download link shown in Section 1.')}catch(downloadErr){log('Chrome không khởi chạy tải tự động: '+downloadErr.message+'. Dùng liên kết tải thủ công ở Mục 1.')}
-  log('Created VRM 0.x file ('+blob.size+' bytes). Chạm nút “Download VRM 0.x” trong khung bên dưới. Nếu Chrome chặn tải tự động, liên kết tải thủ công vẫn còn hiển thị.');
+  const result=makeGlbWithVrm0Extension(glb,ext,thumbnailDataUrl,thumbnailMime);const validation=validateVrm0Glb(result);if(validation.errors.length)throw new Error('VRM Structure Validator blocked the download: '+validation.errors.join(' | '));if(validation.warnings.length)log('Validator warning: '+validation.warnings.join(' | '));const blob=new Blob([result],{type:'model/gltf-binary'});if(!blob.size)throw new Error('The generated VRM file is empty.');if(window.__asterVrmObjectUrl)URL.revokeObjectURL(window.__asterVrmObjectUrl);const url=URL.createObjectURL(blob);window.__asterVrmObjectUrl=url;const filename=(currentFile?.name||'avatar').replace(/\.[^.]+$/,'')+'_VRM0.vrm';const link=$('downloadLink');link.href=url;link.download=filename;link.textContent='Download VRM 0.x ('+blob.size.toLocaleString()+' bytes)';link.setAttribute('type','application/octet-stream');$('downloadInfo').textContent='Created '+filename+' · '+blob.size.toLocaleString()+' bytes. If the automatic download does not start, use the download link. The link remains available until a new model is loaded or another export is created.';$('downloadReady').style.display='block';$('downloadReady').scrollIntoView({behavior:'smooth',block:'center'});$('validatorResult').textContent='VRM Structure Validator: no blocking errors found.';try{link.click();log('Automatic download requested. If your browser does not download the file, use the manual download link shown in Section 1.')}catch(downloadErr){log('Chrome could not start the automatic download: '+downloadErr.message+'. Use the manual download link in Section 1.')}
+  log('Created VRM 0.x file ('+blob.size+' bytes). Use the “Download VRM 0.x” link below if the automatic download is blocked.');
  }catch(err){$('downloadReady').style.display='none';$('validatorResult').textContent='VRM export failed: '+(err.message||err);log('VRM export failed: '+(err.message||err));}finally{$('exportVrm').disabled=false}
 });
 $('analyze').addEventListener('click',()=>{if(!currentRoot)return;gather(currentRoot);populatePhysicsNodeSelects();autoMap();renderShapes();updateChecks();log('Bone-name mapping suggestions recalculated. Review the mapping manually.')});
-$('runAutoMapping').addEventListener('click',()=>{if(!currentRoot){log('Please nạp model trước khi chạy Auto Mapping.');return}gather(currentRoot);populatePhysicsNodeSelects();autoMap();log('Auto Mapping complete: '+Object.values(mapping).filter(Boolean).length+'/'+humanoid.length+' bone slots. Generic numbered names such as Finger01 still require rig-specific conventions.')});
+$('runAutoMapping').addEventListener('click',()=>{if(!currentRoot){log('Import a model before running Auto Mapping.');return}gather(currentRoot);populatePhysicsNodeSelects();autoMap();log('Auto Mapping complete: '+Object.values(mapping).filter(Boolean).length+'/'+humanoid.length+' bone slots. Generic numbered names such as Finger01 still require rig-specific conventions.')});
 $('clearMapping').addEventListener('click',()=>{mapping={};renderMapping();log('All mappings cleared. You can now assign them manually.')});
 $('frame').addEventListener('click',()=>{if(currentRoot)frameRoot(currentRoot)});
 $('wire').addEventListener('click',()=>{if(!currentRoot)return;wire=!wire;currentRoot.traverse(o=>{if(o.isMesh)for(const m of (Array.isArray(o.material)?o.material:[o.material]))m.wireframe=wire});$('wire').textContent=wire?'Disable Wireframe':'Wireframe'});
-$('reset').addEventListener('click',()=>{$('validatorResult').textContent='Not yet chạy kiểm tra.';$('downloadReady').style.display='none';$('applyMaterial').disabled=true;$('applyTexture').disabled=true;$('applyColor').disabled=true;disposeRoot();refreshTextureTargets();bones=[];morphs=[];mapping={};$('file').value='';$('analyze').disabled=true;$('frame').disabled=true;$('wire').disabled=true;$('downloadReport').disabled=true;$('exportVrm').disabled=true;$('rotate180').disabled=true;$('resetRot').disabled=true;$('resetScale').disabled=true;$('fitSize').disabled=true;$('deleteMesh').disabled=true;$('autoTPose').disabled=true;$('resetPose').disabled=true;poseSnapshot=null;$('modelState').textContent='No model loaded';$('meshDeleteTarget').innerHTML='<option value="">Import a model trước</option>';$('modelScale').value='1';$('rotX').value='0';$('rotY').value='0';$('rotZ').value='0';$('boneCount').textContent='0 bones';$('shapeCount').textContent='0';$('mapping').textContent='Import a model rồi nhấn “Analyze Bones”.';$('shapes').textContent='Not analyzed yet.';$('checks').textContent='No results yet.';log('Model cleared.')});
+$('reset').addEventListener('click',()=>{$('validatorResult').textContent='Not validated yet.';$('downloadReady').style.display='none';$('applyMaterial').disabled=true;$('applyTexture').disabled=true;$('applyColor').disabled=true;disposeRoot();refreshTextureTargets();bones=[];morphs=[];mapping={};$('file').value='';$('analyze').disabled=true;$('frame').disabled=true;$('wire').disabled=true;$('downloadReport').disabled=true;$('exportVrm').disabled=true;$('rotate180').disabled=true;$('resetRot').disabled=true;$('resetScale').disabled=true;$('fitSize').disabled=true;$('deleteMesh').disabled=true;$('autoTPose').disabled=true;$('resetPose').disabled=true;poseSnapshot=null;$('modelState').textContent='No model loaded';$('meshDeleteTarget').innerHTML='<option value="">Import a model first</option>';$('modelScale').value='1';$('rotX').value='0';$('rotY').value='0';$('rotZ').value='0';$('boneCount').textContent='0 bones';$('shapeCount').textContent='0';$('mapping').textContent='Import a model, then select “Analyze Bones”. ';$('shapes').textContent='Not analyzed yet.';$('checks').textContent='No results yet.';log('Model cleared.')});
 $('downloadReport').addEventListener('click',()=>{
  if(!currentRoot)return;
  const report={tool:'GLB2VRM v8.8',sourceFile:currentFile?.name||null,createdAt:new Date().toISOString(),notice:'Mapping report only; this is NOT a VRM file and does not certify compatibility.',bones:bones.map(b=>({name:b.name,uuid:b.uuid,parent:b.parent?.name||null})),humanoidMapping:Object.fromEntries(humanoid.map(([target])=>[target,bones.find(b=>b.uuid===mapping[target])?.name||null])),morphTargets:morphs};
