@@ -178,9 +178,9 @@ const humanoid = [
 function norm(s){
  let raw=String(s||'').toLowerCase().replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-0xFEE0)).trim();
  // Normalize common namespaces and VRoid/VRM J_Bip prefixes.
- raw=raw.replace(/^(mixamorig[:_\\-]?|armature[:_\\-]?|skeleton[:_\\-]?|bip001[:_\\-]?|bip01[:_\\-]?|bone[:_\\-]?)/i,'');
- raw=raw.replace(/^j[_\\-.]?bip[_\\-.]?c[_\\-.]?/i,'');
- raw=raw.replace(/^j[_\\-.]?bip[_\\-.]?([lr])[_\\-.]?/i,'$1_');
+ raw=raw.replace(/^(mixamorig[:_\-]?|armature[:_\-]?|skeleton[:_\-]?|bip001[:_\-]?|bip01[:_\-]?|bone[:_\-]?)/i,'');
+ raw=raw.replace(/^j[_\-.]?bip[_\-.]?c[_\-.]?/i,'');
+ raw=raw.replace(/^j[_\-.]?bip[_\-.]?([lr])[_\-.]?/i,'$1_');
  const japaneseSide=/[左右]/.test(raw);
  // Translate Japanese MMD names before removing separators.
  raw=raw.replace(/左ひじ|左肘/g,' left elbow ').replace(/右ひじ|右肘/g,' right elbow ')
@@ -195,15 +195,15 @@ function norm(s){
   .replace(/upperleg|thigh/g,' upper leg ').replace(/lowerleg|calf|shin/g,' lower leg ').replace(/wrist/g,' hand ').replace(/ankle/g,' foot ');
  // Extract side markers in prefixes, suffixes, and delimited names (e.g. UpperArm_R_1).
  let side='';
- const sideMatch=raw.match(/(?:^|[_\\-.\\s])(left|right|l|r)(?=$|[_\\-.\\s])/i);
+ const sideMatch=raw.match(/(?:^|[_\-.\s])(left|right|l|r)(?=$|[_\-.\s])/i);
  if(sideMatch){
   side=/^(l|left)$/i.test(sideMatch[1])?'left':'right';
   raw=raw.replace(sideMatch[0],' ');
   // Numeric suffixes after explicitly named English bones are index noise.
   if(!japaneseSide && /(?:upperarm|lowerarm|forearm|hand|upperleg|lowerleg|foot|toes|thumb|index|middle|ring|little|proximal|intermediate|distal)/i.test(raw))
-   raw=raw.replace(/[_\\-.\\s]*\\d+\\s*$/,'');
+   raw=raw.replace(/[_\-.\s]*\d+\s*$/,'');
  }
- raw=raw.replace(/\\b(left|right)\\b/g,' ');
+ raw=raw.replace(/\b(left|right)\b/g,' ');
  raw=raw.replace(/[^a-z0-9]/g,'');
  return side+raw;
 }
@@ -211,7 +211,7 @@ function score(name, aliases, target){
  const raw=String(name||'');
  if(/(?:tip|end|dummy|helper|socket|weapon|先)$/i.test(raw))return 0;
  // Generic numbered finger labels do not identify a side, digit, or segment.
- if(/^(?:finger|handfinger)[_\\- ]?0*\\d+$/i.test(raw.trim()))return 0;
+ if(/^(?:finger|handfinger)[_\- ]?0*\d+$/i.test(raw.trim()))return 0;
  const n=norm(name);let best=0;
  for(const a of aliases){
   const x=norm(a);if(!x)continue;
@@ -327,7 +327,7 @@ function updateChecks(){
  const mapped=Object.values(mapping).filter(Boolean).length;
  const meshCount=[];let skinned=0,meshes=0,materials=new Set(),textures=new Set(),images=new Set();
  currentRoot?.traverse(o=>{if(o.isMesh){meshes++;if(o.isSkinnedMesh)skinned++;for(const m of (Array.isArray(o.material)?o.material:[o.material])){if(m){materials.add(m.uuid);for(const v of Object.values(m)){if(v&&v.isTexture)textures.add(v.uuid);}}}}});
- $('checks').innerHTML=`<p>• Mesh: <b>${meshes}</b>; SkinnedMesh: <b>${skinned}</b></p><p>• Detected bones: <b>${bones.length}</b></p><p>• Humanoid + ngón tay mapped: <b>${mapped}/${humanoid.length}</b></p><p>• Morph targets: <b>${morphs.length}</b></p><p>• Materials: <b>${materials.size}</b>; texture maps detected in materials: <b>${textures.size}</b></p><p>• Embedded textures and GLB images are loaded by the loader. Verify alpha and materials in the preview.</p><p>• This tool does not automatically convert shaders to MToon or guarantee compatibility with Virtual Droid.</p>`;
+ $('checks').innerHTML=`<p>• Mesh: <b>${meshes}</b>; SkinnedMesh: <b>${skinned}</b></p><p>• Detected bones: <b>${bones.length}</b></p><p>• Humanoid and finger mappings: <b>${mapped}/${humanoid.length}</b></p><p>• Morph targets: <b>${morphs.length}</b></p><p>• Materials: <b>${materials.size}</b>; texture maps detected in materials: <b>${textures.size}</b></p><p>• Embedded textures and GLB images are loaded by the loader. Verify alpha and materials in the preview.</p><p>• This tool does not automatically convert shaders to MToon or guarantee compatibility with Virtual Droid.</p>`;
 }
 $('file').addEventListener('change',async e=>{
  const all=Array.from(e.target.files||[]);if(!all.length)return;
